@@ -28,7 +28,7 @@ describe("App Routing", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("Select a Project")).toBeInTheDocument();
+      expect(screen.getByText("Select a project to start")).toBeInTheDocument();
     });
   });
 
@@ -46,8 +46,11 @@ describe("App Routing", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText("Claude Code Web UI")).toBeInTheDocument();
-      expect(screen.getByText("/test-path")).toBeInTheDocument();
+      expect(
+        screen.getByText("Start a conversation with Claude"),
+      ).toBeInTheDocument();
+      // ConvHeader affiche le nom du dossier, sans le slash de tête
+      expect(screen.getByText("test-path")).toBeInTheDocument();
     });
   });
 });
