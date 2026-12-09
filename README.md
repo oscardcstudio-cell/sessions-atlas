@@ -9,6 +9,7 @@ start.bat                          # Atlas + interface chat (webui), ouvre http:
 node generate-atlas.mjs            # régénère atlas.html seul (14 jours)
 node generate-atlas.mjs --days 30  # fenêtre personnalisée
 node server.mjs                    # serveur Atlas seul, http://localhost:5199
+npm test                           # tests du générateur (node:test, sans dépendance)
 ```
 
 Prérequis : Node.js. Les dépendances de `webui/backend` et `webui/frontend` s'installent au premier `start.bat` (`npm install`). `atlas.html` et `atlas-index.json` sont générés, pas versionnés.

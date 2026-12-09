@@ -1,0 +1,8 @@
+{
+  "name": "sessions-atlas",
+  "private": true,
+  "description": "Scripts racine sans dépendance (generate-atlas.mjs, server.mjs) ; la webui a ses propres package.json.",
+  "scripts": {
+    "test": "node --test test/generate-atlas.test.mjs"
+  }
+}

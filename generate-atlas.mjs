@@ -88,6 +88,11 @@ function parseSession(file) {
   const stat = safe(() => fs.statSync(file), null);
   if (!stat || stat.mtimeMs < CUTOFF) return null;
   const lines = safe(() => fs.readFileSync(file, 'utf8').split('\n').filter(Boolean), []);
+  return parseLines(lines, path.basename(file, '.jsonl'));
+}
+
+// Logique pure : lignes JSONL d'une session → résumé (null si pas de cwd).
+function parseLines(lines, id) {
   if (!lines.length) return null;
 
   let cwd, branch, model, firstTs, lastTs, title, lastUser = '';
@@ -147,7 +152,7 @@ function parseSession(file) {
   const bloquante = lastMsgType === 'assistant' && status !== 'stale';
   const agentsRunningCount = status !== 'stale' ? openAgents.size : 0;
   return {
-    id: path.basename(file, '.jsonl'),
+    id,
     cwd, branch, model: model || '?',
     firstTs, lastTs,
     status,
@@ -700,6 +705,18 @@ if(window.__SERVER__){
 </script></body></html>`;
 }
 
-const idx = build();
-console.log(`Atlas généré : ${idx.stats.projects} projets, ${idx.stats.sessions} sessions, ${idx.stats.active} actives, ${idx.stats.bloquante} bloquantes, ${idx.stats.agentsRunning} agents en cours, ${idx.stats.collisions} collisions`);
-console.log(`→ ${path.join(OUT_DIR, 'atlas.html')}`);
+// Exporté pour les tests (test/generate-atlas.test.mjs) ; le scan ne tourne qu'en exécution directe.
+export { parseLines, statusFromTs, textOf, bucketOf, keywords, suggestAgent, renderHtml };
+
+function isMainModule() {
+  if (!process.argv[1]) return false;
+  const a = safe(() => fs.realpathSync(process.argv[1]), path.resolve(process.argv[1]));
+  const b = url.fileURLToPath(import.meta.url);
+  return process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b;
+}
+
+if (isMainModule()) {
+  const idx = build();
+  console.log(`Atlas généré : ${idx.stats.projects} projets, ${idx.stats.sessions} sessions, ${idx.stats.active} actives, ${idx.stats.bloquante} bloquantes, ${idx.stats.agentsRunning} agents en cours, ${idx.stats.collisions} collisions`);
+  console.log(`→ ${path.join(OUT_DIR, 'atlas.html')}`);
+}

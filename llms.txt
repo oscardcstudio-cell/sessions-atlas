@@ -10,6 +10,7 @@
 - `generate-atlas.mjs`: Générateur Atlas (zéro dépendance, built-ins only) — scan 14 jours par défaut
 - `server.mjs`: Serveur HTTP Atlas sur port 5199 — regen async, chat panel SSE
 - `start.bat`: Lance les 3 processus en une commande (Atlas + WebUI backend + WebUI frontend)
+- [test/generate-atlas.test.mjs](test/generate-atlas.test.mjs): Tests node:test de la logique pure du générateur (`npm test`, zéro dépendance)
 
 ## WebUI (fork sugyan/claude-code-webui redesigné)
 - [webui/frontend/](webui/frontend/): React + Tailwind — interface chat style Claude.ai (port 3000)
