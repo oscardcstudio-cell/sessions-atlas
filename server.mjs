@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// server.mjs — Atlas server with Claude CLI bridge (SSE)
+// server.mjs — Atlas server : sert atlas.html et le régénère (GET /, GET /api/regen).
+// Le chat (claude -p en streaming) vit dans webui/backend (POST /api/chat, port 8080).
 // Zero npm deps — Node built-ins only.
 // Usage : node server.mjs
 
@@ -49,7 +50,7 @@ function serveAtlas(res) {
     return;
   }
   let html = fs.readFileSync(htmlPath, 'utf8');
-  // Inject __SERVER__ flag right after <script>\n so chat panel JS activates
+  // Inject __SERVER__ flag right after <script>\n so the Refresh button activates
   html = html.replace('<script>\n', '<script>\nwindow.__SERVER__=true;\n');
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   res.end(html);

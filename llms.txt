@@ -8,7 +8,7 @@
 
 ## Scripts principaux
 - `generate-atlas.mjs`: Générateur Atlas (zéro dépendance, built-ins only) — scan 14 jours par défaut
-- `server.mjs`: Serveur HTTP Atlas sur port 5199 — regen async, chat panel SSE
+- `server.mjs`: Serveur HTTP Atlas sur port 5199 — sert atlas.html, regen async, bouton ↻ (`/api/regen`) ; le chat est dans `webui/backend`
 - `start.bat`: Lance les 3 processus en une commande (Atlas + WebUI backend + WebUI frontend)
 - [test/generate-atlas.test.mjs](test/generate-atlas.test.mjs): Tests node:test de la logique pure du générateur (`npm test`, zéro dépendance)
 
