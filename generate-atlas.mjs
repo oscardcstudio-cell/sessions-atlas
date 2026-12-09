@@ -84,6 +84,16 @@ function textOf(content) {
 }
 
 // ---------- 1. parse sessions ----------
+// Vrai message d'Oscar : texte non vide, hors injections de hooks/commandes (« <… »),
+// une fois retirés espaces et CRLF de tête.
+function isRealUserText(t) {
+  const s = (t || '').trim();
+  return s.length > 1 && !s.startsWith('<');
+}
+
+// Outils dont l'appel laisse la main à Oscar (question posée, plan à valider).
+const WAITS_FOR_USER = new Set(['AskUserQuestion', 'ExitPlanMode']);
+
 function parseSession(file) {
   const stat = safe(() => fs.statSync(file), null);
   if (!stat || stat.mtimeMs < CUTOFF) return null;
@@ -98,7 +108,9 @@ function parseLines(lines, id) {
   let cwd, branch, model, firstTs, lastTs, title, lastUser = '';
   const agents = new Map(); // subagent_type -> count
   let userMsgs = 0;
-  let lastMsgType = null; // 'user' | 'assistant' — pour détecter sessions bloquantes
+  // Dernier tour connu : 'user' (Oscar a écrit), 'assistant' (Claude a répondu et attend),
+  // 'tool' (Claude est en plein travail : appel d'outil en cours ou résultat reçu).
+  let lastMsgType = null;
   const openAgents = new Set(); // tool_use IDs d'agents sans tool_result correspondant
 
   for (const l of lines) {
@@ -110,26 +122,33 @@ function parseLines(lines, id) {
       const t = o.title || o.customTitle || (o.message && o.message.title);
       if (t) title = t;
     }
+    // Messages d'un sous-agent (sidechain) : pas la conversation avec Oscar.
+    if (o.isSidechain) continue;
     const msg = o.message;
     if (msg && msg.model) model = msg.model;
     if (o.type === 'user' && msg) {
       const t = textOf(msg.content).trim();
-      if (t && !t.startsWith('<') && t.length > 1) { lastUser = t; userMsgs++; }
-      // Détecter les tool_results (retours d'agents) vs vrais messages utilisateur
-      let hasText = false;
+      if (isRealUserText(t)) { lastUser = t; userMsgs++; }
+      // Détecter les tool_results (retours d'outils/agents) vs vrais messages utilisateur
+      let hasText = false, hasToolResult = false;
       if (Array.isArray(msg.content)) {
         for (const c of msg.content) {
-          if (c.type === 'tool_result' && c.tool_use_id) openAgents.delete(c.tool_use_id);
-          if (c.type === 'text' && c.text && !c.text.startsWith('<')) hasText = true;
+          if (c.type === 'tool_result') {
+            hasToolResult = true;
+            if (c.tool_use_id) openAgents.delete(c.tool_use_id);
+          }
+          if (c.type === 'text' && isRealUserText(c.text)) hasText = true;
         }
-      } else if (typeof msg.content === 'string' && msg.content && !msg.content.startsWith('<')) {
+      } else if (typeof msg.content === 'string' && isRealUserText(msg.content)) {
         hasText = true;
       }
       if (hasText) lastMsgType = 'user';
+      else if (hasToolResult) lastMsgType = 'tool';
     }
     if (o.type === 'assistant' && msg && Array.isArray(msg.content)) {
       for (const c of msg.content) {
         if (c.type === 'text' && c.text && c.text.trim().length > 0) lastMsgType = 'assistant';
+        if (c.type === 'tool_use') lastMsgType = WAITS_FOR_USER.has(c.name) ? 'assistant' : 'tool';
         if (c.type === 'tool_use' && c.name === 'Agent') {
           const a = (c.input && (c.input.subagent_type || c.input.description)) || 'agent';
           agents.set(a, (agents.get(a) || 0) + 1);
@@ -706,7 +725,7 @@ if(window.__SERVER__){
 }
 
 // Exporté pour les tests (test/generate-atlas.test.mjs) ; le scan ne tourne qu'en exécution directe.
-export { parseLines, statusFromTs, textOf, bucketOf, keywords, suggestAgent, renderHtml };
+export { parseLines, isRealUserText, statusFromTs, textOf, bucketOf, keywords, suggestAgent, renderHtml };
 
 function isMainModule() {
   if (!process.argv[1]) return false;

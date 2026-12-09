@@ -125,3 +125,38 @@ test('renderHtml : un titre contenant </script> ne ferme pas la balise script', 
   });
   assert.equal(html.match(/<\/script>/gi).length, 1);
 });
+
+test('bloquante : faux quand Claude enchaîne des outils après un texte (tour en cours)', () => {
+  const s = parseLines([
+    user('corrige le parseur'),
+    asst([text('Je lis le fichier.')]),
+    asst([toolUse('r1', 'Read', { file_path: 'x' })]),
+  ], 's');
+  assert.equal(s.bloquante, false);
+  const s2 = parseLines([
+    user('corrige le parseur'),
+    asst([text('Je lis le fichier.')]),
+    asst([toolUse('r1', 'Read', { file_path: 'x' })]),
+    user([toolResult('r1')]),
+  ], 's');
+  assert.equal(s2.bloquante, false);
+});
+
+test('bloquante : vrai quand Claude pose une question par outil (AskUserQuestion, ExitPlanMode)', () => {
+  for (const name of ['AskUserQuestion', 'ExitPlanMode']) {
+    const s = parseLines([user('fais le plan'), asst([toolUse('q1', name, {})])], 's');
+    assert.equal(s.bloquante, true, name);
+  }
+});
+
+test('bloquante : hook injecté avec CRLF de tête ne compte pas comme réponse', () => {
+  const s = parseLines([asst([text('Réponse.')]), user('\r\n<system-reminder>x</system-reminder>')], 's');
+  assert.equal(s.bloquante, true);
+  assert.equal(s.userMsgs, 0);
+});
+
+test('bloquante : les messages de sous-agent (isSidechain) sont ignorés', () => {
+  const side = JSON.stringify({ type: 'assistant', isSidechain: true, cwd: CWD, timestamp: ago(4), message: { content: [text('rapport du sous-agent')] } });
+  const s = parseLines([asst([text('Réponse.')]), user('ok merci'), side], 's');
+  assert.equal(s.bloquante, false);
+});

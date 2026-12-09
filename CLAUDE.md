@@ -11,7 +11,7 @@ Outil de visualisation cross-conversations pour Claude Code (scan de `~/.claude/
 - Chemin hardcodé `META_ROOT = 'C:/dev/claude'` dans `generate-atlas.mjs` et `server.mjs` : l'adapter dans les deux si la racine change.
 
 ## Détection
-- Session bloquante : le dernier message du JSONL est de type `assistant` (Claude attend Oscar). Seuls les vrais messages texte comptent (filtrer CRLF et injections de hooks).
+- Session bloquante : le dernier tour est un texte `assistant` ou un appel `AskUserQuestion` / `ExitPlanMode` (Claude attend Oscar). Un autre appel d'outil ou un `tool_result` après ce texte = Claude travaille encore. Côté Oscar, seuls les vrais messages texte comptent (CRLF et injections de hooks filtrés, messages `isSidechain` ignorés).
 - Agent actif : un `tool_use` de type `Agent` sans `tool_result` correspondant. Reset sur les sessions `stale` (> 12 h).
 
 ## Tâches = Beads
